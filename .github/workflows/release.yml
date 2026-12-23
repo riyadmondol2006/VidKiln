@@ -63,9 +63,10 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Build for a pull request
-        if: github.event_name == 'pull_request'
-        run: ./gradlew :app:assembleDebug -Pabis=arm64-v8a --stacktrace
+      # Pull requests, and main while the signing secrets are missing: the same build, signed with a throwaway key and not published.
+      - name: Build without publishing
+        if: steps.key.outputs.ready != 'true'
+        run: ./gradlew :app:assembleRelease -PsplitApks=true --stacktrace
 
       # The passwords exist only in this step, and the configuration cache is off so that none of them is cached.
       - name: Build the signed APKs
