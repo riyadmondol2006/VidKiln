@@ -36,6 +36,11 @@ jobs:
           fetch-depth: 0 # the next version number comes from the tags
           persist-credentials: false
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Check the signing secrets
         id: key
         env:
@@ -48,11 +53,6 @@ jobs:
       - name: Choose the version
         id: version
         run: .github/scripts/next-version.sh
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v6 # also checks gradle-wrapper.jar
 

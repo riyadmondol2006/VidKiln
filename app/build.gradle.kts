@@ -10,7 +10,7 @@ plugins {
 // version control. Without either, the release build is signed with the debug key so it can still be tested.
 val keys = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-    for ((k, e) in listOf("storeFile" to "KEYSTORE_FILE", "storePassword" to "KEYSTORE_PASSWORD", "keyAlias" to "KEY_ALIAS", "keyPassword" to "KEY_PASSWORD")) System.getenv(e)?.takeIf { it.isNotEmpty() }?.let { setProperty(k, it) }
+    for ((k, e) in listOf("storeFile" to "KEYSTORE_FILE", "storePassword" to "KEYSTORE_PASSWORD", "keyAlias" to "KEY_ALIAS", "keyPassword" to "KEY_PASSWORD")) System.getenv(e)?.trim()?.takeIf { it.isNotEmpty() }?.let { setProperty(k, it) }
 }
 
 // version.properties holds major.minor. The release workflow counts the last number up and passes it with -PpatchVersion.
