@@ -15,7 +15,7 @@ Set these once under **Settings > Secrets and variables > Actions > New reposito
 
 Until all four are set, the workflow only builds and tests. After adding them, start it with **Actions > Build and release > Run workflow**, or push a commit.
 
-Always sign with the same key. Android refuses an update that was signed with another one, so the workflow stops if the key differs from the last release. Keep a backup of the keystore and its passwords.
+Always sign with the same key. Android refuses an update that was signed with another one, so the workflow stops if the key differs from the last release. The SHA-256 of the certificate is `e443c869aacc205d6c41c917f94a6a83be4c0053c24b0d246cc774ff75135197`. Keep a backup of the keystore and its passwords.
 
 ## Version numbers
 

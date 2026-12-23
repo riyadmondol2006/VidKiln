@@ -38,6 +38,19 @@ After that, VidKiln updates itself: it looks for a new version once a day, and d
 
 Needs Android 8.0 (API 26) or newer. VidKiln is not on Google Play.
 
+### Check the download
+
+Every release lists the SHA-256 of each APK in `SHA256SUMS.txt`. All releases are signed with the same certificate:
+
+```
+e443c869aacc205d6c41c917f94a6a83be4c0053c24b0d246cc774ff75135197
+```
+
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing
+apksigner verify --print-certs VidKiln-*.apk
+```
+
 ## What it does
 
 **Editing**
