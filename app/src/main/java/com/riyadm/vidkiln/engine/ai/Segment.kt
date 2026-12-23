@@ -1,13 +1,12 @@
 package com.riyadm.vidkiln.engine.ai
 
 import android.content.Context
+import android.content.res.AssetManager
 import org.tensorflow.lite.Interpreter
 import java.io.File
-import java.io.FileInputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.channels.FileChannel
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 import kotlin.math.PI
@@ -18,14 +17,16 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 
-internal fun model(c: Context, name: String, threads: Int = 4): Interpreter = c.assets.openFd("models/$name").use { d ->
-    Interpreter(FileInputStream(d.fileDescriptor).channel.map(FileChannel.MapMode.READ_ONLY, d.startOffset, d.declaredLength), Interpreter.Options().setNumThreads(threads))
+/** The models are packed in the app file, which saves a tenth of them. They are unpacked into memory while a tool uses them, which takes a fraction of a second for the largest. */
+internal fun model(c: Context, name: String, threads: Int = 4): Interpreter = c.assets.open("models/$name", AssetManager.ACCESS_STREAMING).use { i ->
+    val b = ByteBuffer.allocateDirect(i.available()).order(ByteOrder.nativeOrder()); val t = ByteArray(1 shl 16); while (true) { val n = i.read(t); if (n < 0) break; b.put(t, 0, n) }; check(!b.hasRemaining()) { "model $name is not complete" }; b.rewind()
+    Interpreter(b, Interpreter.Options().setNumThreads(threads))
 }
 internal fun floats(n: Int): ByteBuffer = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder())
 
 /** Person segmentation for the background remover. */
 class Segmenter(c: Context) {
-    private val net = model(c, "selfie_segmenter.tflite")
+    private val net = model(c, "selfie_segmenter.lite")
     private val inp = floats(N * N * 3); private val out = floats(N * N)
     private val last = HashMap<String, Pair<Long, FloatArray>>()
 
@@ -42,7 +43,7 @@ class Segmenter(c: Context) {
 
 /** Selects any object from brush strokes or taps. */
 class MagicTouch(c: Context) {
-    private val net = model(c, "magic_touch.tflite"); private val inp = floats(N * N * 4); private val out = floats(N * N)
+    private val net = model(c, "magic_touch.lite"); private val inp = floats(N * N * 4); private val out = floats(N * N)
     /** [heat] marks the wanted object (1) on an N x N frame. */
     fun run(rgba: ByteBuffer, heat: FloatArray): FloatArray {
         inp.rewind(); rgba.rewind(); for (i in 0 until N * N) { repeat(3) { inp.putFloat((rgba.get().toInt() and 255) / 255f) }; rgba.get(); inp.putFloat(heat[i]) }
@@ -119,9 +120,9 @@ class StabPath(private val t: LongArray, private val raw: Array<FloatArray>) {
 
 /** Arbitrary neural style transfer. The style image can be any picture. */
 class StyleNet(c: Context, style: android.graphics.Bitmap) {
-    private val net = model(c, "style_transfer.tflite"); private val vec = floats(100); private val inp = floats(N * N * 3); private val out = floats(N * N * 3)
+    private val net = model(c, "style_transfer.lite"); private val vec = floats(100); private val inp = floats(N * N * 3); private val out = floats(N * N * 3)
     init {
-        model(c, "style_predict.tflite").use { p -> val b = android.graphics.Bitmap.createScaledBitmap(style, 256, 256, true); val px = IntArray(256 * 256); b.getPixels(px, 0, 256, 0, 0, 256, 256); val i = floats(256 * 256 * 3); for (v in px) { i.putFloat((v shr 16 and 255) / 255f); i.putFloat((v shr 8 and 255) / 255f); i.putFloat((v and 255) / 255f) }; i.rewind(); p.run(i, vec) }
+        model(c, "style_predict.lite").use { p -> val b = android.graphics.Bitmap.createScaledBitmap(style, 256, 256, true); val px = IntArray(256 * 256); b.getPixels(px, 0, 256, 0, 0, 256, 256); val i = floats(256 * 256 * 3); for (v in px) { i.putFloat((v shr 16 and 255) / 255f); i.putFloat((v shr 8 and 255) / 255f); i.putFloat((v and 255) / 255f) }; i.rewind(); p.run(i, vec) }
     }
     fun run(rgba: ByteBuffer, to: ByteArray) {
         inp.rewind(); rgba.rewind(); for (i in 0 until N * N) { repeat(3) { inp.putFloat((rgba.get().toInt() and 255) / 255f) }; rgba.get() }; inp.rewind(); vec.rewind(); out.rewind()

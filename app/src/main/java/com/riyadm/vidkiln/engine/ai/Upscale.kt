@@ -14,7 +14,7 @@ class UpscaleNet(c: Context, name: String, w: Int, h: Int) {
     init { net.resizeInput(0, intArrayOf(1, h, w, 1)); net.allocateTensors(); val q = net.getOutputTensor(0).quantizationParams(); scale = q.scale; zero = q.zeroPoint; inp = ByteBuffer.allocateDirect(w * h).order(ByteOrder.nativeOrder()); out = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder()) }
     fun run(luma: ByteArray, res: ByteArray) { inp.rewind(); for (v in luma) inp.put((v - 128).toByte()); inp.rewind(); out.rewind(); net.run(inp, out); out.rewind(); out.get(res) }
     fun close() = net.close()
-    companion object { const val CLIP = "upscale_clip.tflite"; const val PHOTO = "upscale_photo.tflite"; /** Pixels each network looks past the edge of its answer, rounded up. */ const val MARGIN = 12 }
+    companion object { const val CLIP = "upscale_clip.lite"; const val PHOTO = "upscale_photo.lite"; /** Pixels each network looks past the edge of its answer, rounded up. */ const val MARGIN = 12 }
 }
 
 /**

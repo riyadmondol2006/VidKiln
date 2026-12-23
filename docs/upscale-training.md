@@ -1,6 +1,6 @@
 # Upscaling models
 
-`upscale_clip.tflite` and `upscale_photo.tflite` were trained from scratch for VidKiln. They contain no third-party weights.
+`upscale_clip.lite` and `upscale_photo.lite` were trained from scratch for VidKiln. They contain no third-party weights.
 
 - Input: brightness (0 to 255, stored as signed bytes). Output: four corrections for each pixel, added to a cubic enlargement (a = -0.75) to twice the size.
 - Shape: plain 3x3 convolutions with ReLU. Clip: 6 layers of 32 channels, 47,716 weights. Photo: 8 layers of 48 channels, 147,700 weights. Stored as 8-bit integers, one scale per channel.

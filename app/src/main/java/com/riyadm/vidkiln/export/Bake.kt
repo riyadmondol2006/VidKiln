@@ -301,5 +301,5 @@ class Bake(private val ctx: Context, private val dir: File, private val progress
     /** Loudness of the whole mix at master volume 1, in LUFS. */
     fun loudness(p: Project): Float? { val q = p.copy(set = p.set.copy(autoVolume = false, master = 1f)); val m = Mixer(ctx); val l = com.riyadm.vidkiln.engine.audio.Loudness(); val b = FloatArray(4096); val total = frames(p.dur); var at = 0L; try { while (at < total) { check(); val n = min(2048L, total - at).toInt(); m.render(q, at, b, n); l.push(b, n); at += n; if (at % 65536 < 2048) progress(at.toFloat() / total) } } finally { m.release() }; return l.lufs() }
 
-    fun styleImage(id: String): Bitmap = Images.load(ctx, "asset:styles/$id.jpg", 512) ?: error("Missing style")
+    fun styleImage(id: String): Bitmap = Images.load(ctx, "asset:styles/$id.webp", 512) ?: error("Missing style")
 }

@@ -5,7 +5,7 @@ once, followed by everything it applies to. Copyright lines come from the files
 themselves or from the licence file published with them; email addresses are left out.
 
 The music, sound effects, style pictures, stickers, colour looks, templates and the two
-upscaling models (upscale_clip.tflite, upscale_photo.tflite) in the app were made for
+upscaling models (upscale_clip.lite, upscale_photo.lite) in the app were made for
 VidKiln and are not covered by these notices. The upscaling models were trained only on
 pictures that are in the public domain or released under CC0, and on text drawn with the
 fonts listed here.
@@ -440,12 +440,12 @@ Libraries
   * FlatBuffers, ruy and gemmlowp: built into the LiteRT library
 
 Models
-  * MediaPipe Selfie Segmentation (selfie_segmenter.tflite): background removal and auto
+  * MediaPipe Selfie Segmentation (selfie_segmenter.lite): background removal and auto
     reframe. The model card names the Apache License 2.0.
-  * MediaPipe MagicTouch interactive segmenter (magic_touch.tflite): magic mask. The
+  * MediaPipe MagicTouch interactive segmenter (magic_touch.lite): magic mask. The
     model card names the Apache License 2.0.
-  * Magenta arbitrary image stylization v1-256 (style_predict.tflite,
-    style_transfer.tflite): AI style. The licence is recorded inside the model files.
+  * Magenta arbitrary image stylization v1-256 (style_predict.lite,
+    style_transfer.lite): AI style. The licence is recorded inside the model files.
 
 ========================================================================================
 3. MIT License
@@ -485,11 +485,11 @@ Libraries and models
   * Whisper tiny model weights (ggml-tiny-q5_1.bin): speech recognition, converted and
     quantized for whisper.cpp
       Copyright (c) 2022 OpenAI
-  * Spleeter 2 stems model weights (vocals.tflite): vocal split, converted and quantized
+  * Spleeter 2 stems model weights (vocals.lite): vocal split, converted and quantized
     for LiteRT
       Copyright (c) 2019-present, Deezer SA.
-  * Beatrice Trainer, pretrained networks (voice_content.tflite, voice_pitch.tflite,
-    voice_synth.tflite, voice_presets.bin) and the sound synthesis that belongs to them:
+  * Beatrice Trainer, pretrained networks (voice_content.lite, voice_pitch.lite,
+    voice_synth.lite, voice_presets.bin) and the sound synthesis that belongs to them:
     AI voice, converted and quantized for LiteRT. Each preset voice is a blend of at
     least twelve of the trained voices.
       Copyright (c) 2024 Project Beatrice

@@ -21,7 +21,7 @@ class AiVoice(val id: String, val label: String, val hz: Float)
 
 /** The networks behind the AI voice: one hears what is said, one hears the melody, one speaks it again. Frames are 10 ms. */
 class VoiceNet(c: Context, voice: String) {
-    private val content = model(c, "voice_content.tflite"); private val pitch = model(c, "voice_pitch.tflite"); private val synth = model(c, "voice_synth.tflite")
+    private val content = model(c, "voice_content.lite"); private val pitch = model(c, "voice_pitch.lite"); private val synth = model(c, "voice_synth.lite")
     private val wav = floats(T * 160); private val a = floats(T * 192); private val b = floats(T * 256); private val phone = floats(T * PHONE); private val prob = floats(T * BINS); private val note = ByteBuffer.allocateDirect(T * 4).order(ByteOrder.nativeOrder()); private val extra = floats(T * 4); private val ir = floats(T * 512); private val ap = floats(T * 240); private val pf = floats(T * 512); private val who = floats(256); private val keys = floats(384 * 128)
     /** Shape of one vocal pulse, trained with the network. */
     val window = FloatArray(512)

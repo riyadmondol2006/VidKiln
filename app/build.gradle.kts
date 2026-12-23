@@ -55,7 +55,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }
-    androidResources { noCompress += listOf("bin", "tflite", "m4a", "ogg") }
+    androidResources { noCompress += "ogg" /* played straight from the app file. The models end in .lite because the build never packs .tflite files */ }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     splits { abi { isEnable = findProperty("splitApks") == "true"; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = true } }
     lint { checkReleaseBuilds = false; disable += setOf("MissingTranslation") }

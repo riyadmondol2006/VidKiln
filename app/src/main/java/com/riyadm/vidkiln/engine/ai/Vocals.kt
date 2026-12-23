@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 
 /** Two U-Nets that estimate how loud the voice and everything else are in a spectrogram. The model answers with the voice's share, 0 to 1. */
 class VocalNet(c: Context) {
-    private val net = model(c, "vocals.tflite"); private val inp = floats(SIZE); private val out = floats(SIZE)
+    private val net = model(c, "vocals.lite"); private val inp = floats(SIZE); private val out = floats(SIZE)
     fun run(spec: FloatArray, mask: FloatArray) { inp.rewind(); inp.asFloatBuffer().put(spec); inp.rewind(); out.rewind(); net.run(inp, out); out.rewind(); out.asFloatBuffer().get(mask) }
     fun close() = net.close()
     companion object { const val T = 256; const val BINS = 1024; const val SIZE = T * BINS * 2 }
