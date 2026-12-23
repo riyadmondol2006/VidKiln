@@ -251,7 +251,9 @@ private val PAINT = setOf("draw", "path", "brush", "track", "eyedrop")
     fun pinch(a: Offset, b: Offset, k: Float, view: Size, base: Size, slack: Float) { val n = (z * k).coerceIn(1f, 8f); if (!n.isFinite()) return; val f = n / z; put(n, b.x - (a.x - x) * f, b.y - (a.y - y) * f, view, base, slack) }
     /** Keeps the picture in the view after either changed size. */
     fun fit(view: Size, base: Size) { put(z, x, y, view, base, 24f); settle(base) }
-    fun settle(base: Size) { sharp = if (z <= 1.05f) 1 else min(ceil(z).toInt(), (2160 / max(1f, max(base.width, base.height))).toInt()).coerceAtLeast(1) }
+    fun settle(base: Size) { sharp = if (z <= 1.05f) 1 else ceil(z).toInt() }
+    /** [sharp] as far as a picture of the size [base] may go. The size can jump, as when the keyboard opens or the phone turns, so the limit belongs to the size of this moment: six times a full-width picture would be too much for any phone. */
+    fun fine(base: Size) = min(sharp, (2160 / max(1f, max(base.width, base.height))).toInt()).coerceAtLeast(1)
     suspend fun glide(nz: Float, nx: Float, ny: Float, view: Size, base: Size) { val z0 = z; val x0 = x; val y0 = y; if (abs(nz - z0) > .001f || abs(nx - x0) + abs(ny - y0) > .5f) animate(0f, 1f, animationSpec = tween(180)) { f, _ -> put(z0 + (nz - z0) * f, x0 + (nx - x0) * f, y0 + (ny - y0) * f, view, base, view.width) }; put(nz, nx, ny, view, base, view.width); settle(base) }
     /** Makes writing readable: enlarges it until the cursor [c] (top x y, bottom x y on the plain picture) is [tall] pixels high, and keeps the cursor in view. */
     suspend fun follow(c: FloatArray, tall: Float, view: Size, base: Size) {
@@ -282,7 +284,7 @@ private fun PointerEvent.taken() = changes.any { it.isConsumed } || changes.coun
         val typed = if (text != null && Typing.id == text.id && !playing && pos >= text.start && pos < text.end) { val i = Typing.calm(text); val s = i.styled(pos - text.start)!!; val lay = remember(s, p.w, p.h) { TypeLayout(m.ctx, m.painter, s, p.w, min(p.w, p.h)) }; Typed(lay, geo.corners(p, i, pos)) } else null; val ty by rememberUpdatedState(typed)
         LaunchedEffect(typed != null, Typing.value.text, Typing.value.selection, typed?.lay, paints, view, base) { val c = typed?.caret(if (Typing.value.text.isEmpty()) 0 else Typing.value.selection.end, base.width, base.height); if (paints) lens.fit(view, base) else if (c != null) lens.follow(c, with(den) { 18.dp.toPx() }, view, base) else lens.glide(1f, 0f, 0f, view, base) }
         var blink by remember { mutableStateOf(true) }; LaunchedEffect(typed != null, Typing.value) { blink = true; while (typed != null) { delay(530); blink = !blink } }
-        val z = if (full) 1f else lens.z; val fine = if (full || z <= 1.001f && lens.sharp == 1) 0 else lens.sharp
+        val z = if (full) 1f else lens.z; val fine = if (full || z <= 1.001f && lens.sharp == 1) 0 else lens.fine(base)
         Box(Modifier.offset { if (full) IntOffset.Zero else IntOffset(lens.x.roundToInt(), lens.y.roundToInt()) }.requiredSize(w * z, w / a * z)) {
             AndroidView({ x -> SurfaceView(x).apply { holder.addCallback(object : SurfaceHolder.Callback { override fun surfaceCreated(h: SurfaceHolder) {}; override fun surfaceChanged(h: SurfaceHolder, f: Int, sw: Int, sh: Int) = m.player.setSurface(h.surface, sw, sh)
 override fun surfaceDestroyed(h: SurfaceHolder) = m.player.dropSurface(h.surface) }) } }, (if (full) Modifier.fillMaxSize().semantics { contentDescription = "Video preview" } else Modifier.fillMaxSize()).clipToBounds() /* before Android 10 a video view clears everything it may draw on, not just its own area */) { v -> /* The surface keeps its size while the view grows, so zooming never waits for a new one. */ if (fine == 0) v.holder.setSizeFromLayout() else v.holder.setFixedSize((base.width * fine).roundToInt(), (base.height * fine).roundToInt()) }

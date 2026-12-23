@@ -28,6 +28,8 @@ VidKiln is a full video editor for Android phones and tablets. Cut clips, stack 
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/04-text.jpg" width="250" alt="Animated text editor with fonts and text styles"> | <img src="docs/screenshots/05-filters.jpg" width="250" alt="Color filters and LUT looks for video"> | <img src="docs/screenshots/06-export.jpg" width="250" alt="Video export settings with resolution, frame rate, quality and codec"> |
 
+<p align="center"><img src="docs/screenshots/07-landscape.jpg" width="780" alt="VidKiln in landscape: video preview and multi-track timeline on the left, video effects on the right"></p>
+
 ## Download
 
 1. Open the [latest release](https://github.com/riyadmondol2006/VidKiln/releases/latest) on your phone.
@@ -57,6 +59,7 @@ apksigner verify --print-certs VidKiln-*.apk
 - Multi-track timeline with no fixed limit on layers: video, photos, text, stickers, drawings, effects and sound
 - Trim, split, reverse, freeze, speed from 0.0625x to 16x with speed curves and smooth slow motion
 - Keyframes with easing curves on most sliders, masks, 29 blend modes, split screen, tracking
+- Portrait and landscape: turn the phone at any time, or tap the rotate button in the editor
 - Auto edit: pick clips and get a cut on the beat of the music. 14 templates for reels, travel videos and product clips
 
 **Look**

@@ -34,8 +34,8 @@ Checked against the source code on 2026-12-23. The comparison is with KineMaster
 | Must-replace media | Yes | Slots carry a badge on the timeline, and Export warns while any still show placeholder art |
 | Photo and layer length, transition length, photo mode (fit, fill, random zoom, zoom to faces) | Yes | |
 | Video and sound fade at project start and end, automatic and manual master volume | Yes | |
-| Portrait and landscape editor | Yes | Switches by window size, or always side by side |
-| Large-screen layouts with drag handles | Yes | Drag the panel edge or the playback row to change sizes. They are remembered |
+| Portrait and landscape editor | Yes | Turn the phone at any time, or use the rotate button, which also works while auto-rotate is off. The open panel, the playhead and what you type stay as they are. Tablets can keep the side-by-side layout |
+| Large-screen layouts with drag handles | Yes | Drag the panel edge, the playback row or the bar above the timeline to change sizes. They are remembered, separately for each way of holding the phone |
 | Snap on the timeline, snap in the picture, auto-pin | Yes | Each can be turned off. In the picture, items snap to the edges, center and thirds, to other layers, to equal gaps and to 45° turns |
 | Media browser, albums, filters | Yes | Asks for access to photos, videos or music only when it is opened. Android's own pickers work without any permission |
 | Camera photo and video | Different | Opens the phone's camera app |

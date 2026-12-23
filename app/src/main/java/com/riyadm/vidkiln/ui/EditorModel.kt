@@ -70,6 +70,8 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
     /** Set once the user leaves the editor. Home may then rename or delete the project, so nothing here may write it back. */
     private var closed = false
     val left get() = closed
+    /** What the rotate button asked for. */
+    var turn by mutableStateOf(Turn.FREE)
     private var rootHistory: List<History> = emptyList()
     private var taskJob: Job? = null; private class Halt { @Volatile var on = false }; @Volatile private var stop = Halt(); private var saver: Job? = null; private var lastThumb = 0L
 

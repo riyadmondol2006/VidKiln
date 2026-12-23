@@ -33,6 +33,7 @@ class UiTest {
     private fun rest(ms: Long = 250) = SystemClock.sleep(ms)
 
     @Before fun up() {
+        ins.setInTouchMode(true)  // keys sent by an earlier test switch to keyboard mode, which scrolls pages to the focused item
         val v = media("a.mp4"); val pic = media("pic.png"); val now = System.currentTimeMillis()
         val inner = Project(w = 640, h = 360, main = listOf(Item(kind = Kind.COLOR, fill = "bg.mesh", dur = 3 * SEC))).laidOut()
         var q = Project(name = "UI test", created = now, modified = now, w = 1920, h = 1080, main = listOf(Item(id = "v", kind = Kind.VIDEO, src = v, dur = v.dur, trans = Trans("fade", 500_000)), Item(id = "i", kind = Kind.IMAGE, src = pic, dur = 3 * SEC), Item(id = "c", kind = Kind.COLOR, fill = "bg.silk", dur = 3 * SEC))).laidOut()
@@ -82,7 +83,8 @@ class UiTest {
     }
     // ---- direct manipulation ----
     private fun box(desc: String): android.graphics.Rect { val end = SystemClock.uptimeMillis() + 6000; while (SystemClock.uptimeMillis() < end) { fun find(n: android.view.accessibility.AccessibilityNodeInfo?): android.graphics.Rect? { if (n == null) return null; if (n.contentDescription?.startsWith(desc) == true) return android.graphics.Rect().also { n.getBoundsInScreen(it) }; for (i in 0 until n.childCount) find(n.getChild(i))?.let { return it }; return null }
-        find(ins.uiAutomation.rootInActiveWindow)?.let { return it }; SystemClock.sleep(150) }; error("$desc is not on screen") }
+        find(ins.uiAutomation.rootInActiveWindow)?.let { return it }; SystemClock.sleep(150) }; error("$desc is not on screen, only ${seen()}") }
+    private fun seen(): List<String> { val o = ArrayList<String>(); fun go(n: android.view.accessibility.AccessibilityNodeInfo?) { if (n == null) return; (n.contentDescription ?: n.text)?.let { o += it.toString().take(24) }; for (i in 0 until n.childCount) go(n.getChild(i)) }; go(ins.uiAutomation.rootInActiveWindow); return o }
     private fun near(what: String, want: Float, got: Float, tol: Float) = assertTrue("$what: wanted $want, got $got", abs(want - got) <= tol)
     /** One video, one text layer with keys at 1 s, one sound. */
     private fun small(): Project { val v = media("a.mp4"); val now = System.currentTimeMillis(); val k = listOf(Key(SEC, .1f)); var q = Project(name = "UI test small", created = now, modified = now, w = 1920, h = 1080, main = listOf(Item(id = "v", kind = Kind.VIDEO, src = v, dur = v.dur))).laidOut()
@@ -114,10 +116,38 @@ class UiTest {
     }
     @Test fun everyTemplateOpens() { for (t in Templates.all) { val q = t.build(t); app.store.save(q); ui { m.open(q.id) }; rest(350); assertEquals(q.id, ui { m.project.id }); ui { m.player.seek(q.dur / 2) }; rest(200); app.store.delete(q.id) } }
 
+    // ---- turning the phone ----
+    private val isWide get() = act.window.decorView.let { it.width > it.height }
+    private fun turned(wide: Boolean) { until("the screen turned", 8000) { isWide == wide }; rest(900) }
+    private fun hold(t: com.riyadm.vidkiln.ui.Turn) { ui { m.turn = t }; turned(t == com.riyadm.vidkiln.ui.Turn.WIDE) }
+    private fun click(desc: String) { val r = box(desc); fingers(60, floatArrayOf(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY())) }
+    /** What has to be on screen, whole and apart from each other, however the phone is held. */
+    private fun tidy(where: String, vararg parts: String) { val w = act.window.decorView.width; val h = act.window.decorView.height; val l = parts.map { it to box(it) }
+        for ((n, r) in l) assertTrue("$where: $n is whole on the screen: $r of $w x $h", r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h && r.width() > 20 && r.height() > 20)
+        for (i in l.indices) for (j in 0 until i) assertFalse("$where: ${l[i].first} ${l[i].second} lies on ${l[j].first} ${l[j].second}", android.graphics.Rect.intersects(l[i].second, l[j].second)) }
+    private val always = arrayOf("Back", "Undo", "Redo", "Play", "Previous cut", "Next cut", "Select several", "More")
+
+    @Test fun theRotateButtonTurnsTheEditorBothWays() { if (isWide) hold(com.riyadm.vidkiln.ui.Turn.TALL); ui { m.player.seek(2 * SEC); m.selection = setOf("v") }; rest(500); tidy("upright", *always, "Turn to landscape", "Video preview", "Timeline,"); click("Turn to landscape"); turned(true); tidy("on its side", *always, "Turn to portrait", "Video preview", "Timeline,", "All tools"); assertEquals(setOf("v"), ui { m.selection }); assertEquals(2 * SEC, ui { m.time })
+        val pic = box("Video preview"); assertTrue("the picture has room: $pic", pic.height() > act.window.decorView.height * .35f); click("Turn to portrait"); turned(false); tidy("upright again", *always, "Turn to landscape", "Video preview", "Timeline,"); assertEquals(setOf("v"), ui { m.selection }); assertEquals(2 * SEC, ui { m.time }) }
+    /** The hold used to end by itself now and then in the middle of a turn, and the screen fell back. */
+    @Test fun quickTurnsAllArrive() { for (n in 1..14) { val w = n % 2 == 1; ui { m.turn = if (w) com.riyadm.vidkiln.ui.Turn.WIDE else com.riyadm.vidkiln.ui.Turn.TALL }; until("turn $n", 8000) { isWide == w }; rest(listOf(1L, 60, 250, 900)[n % 4]); if (n % 4 >= 2) assertTrue("layout after turn $n", shown(if (w) "Turn to portrait" else "Turn to landscape", 3000)) } }
+    @Test fun anOpenPanelStaysAsItIsWhenThePhoneTurns() { ui { m.selection = emptySet(); m.tool = "effects" }; rest(900); tap("Mosaic"); assertTrue(shown("Hexagon mosaic"))
+        for (t in listOf(com.riyadm.vidkiln.ui.Turn.WIDE, com.riyadm.vidkiln.ui.Turn.TALL, com.riyadm.vidkiln.ui.Turn.WIDE)) { hold(t); assertEquals("effects", ui { m.tool }); assertTrue("still on the picked page, $t", shown("Hexagon mosaic", 2500)); tidy("$t with a panel", "Back", "Play", "Done", "Video preview") } }
+    @Test fun typedTextAndPlayingSurviveTurning() { ui { m.addText() }; until("text field is ready") { m.item != null }; val id = ui { m.item!!.id }; ui { m.update("Edit text") { it.copy(text = it.text!!.copy(text = "Half a sent")) } }; hold(com.riyadm.vidkiln.ui.Turn.WIDE); assertEquals("text", ui { m.tool }); assertEquals("Half a sent", ui { m.project.find(id)!!.text!!.text }); hold(com.riyadm.vidkiln.ui.Turn.TALL); assertEquals("Half a sent", ui { m.project.find(id)!!.text!!.text }); ui { m.tool = null; m.selection = emptySet(); m.player.seek(0); m.player.play() }; rest(600)
+        hold(com.riyadm.vidkiln.ui.Turn.WIDE); assertTrue("plays on", ui { m.player.playing.value }); assertTrue("moves on", ui { m.time } > SEC / 2); ui { m.player.pause() } }
+    /** A late redraw used to put the cursor back by a letter, so quick typing swapped letters now and then. */
+    @Test fun fastTypingKeepsTheOrderOfTheLetters() { ui { m.addText() }; until("text field is ready") { m.item != null }; rest(700); ui { com.riyadm.vidkiln.ui.Typing.wake++ }; rest(1200); val id = ui { m.item!!.id }; val w = "thequickbrownfoxjumps"
+        for (n in 1..12) { ins.sendStringSync(w); rest(250); assertEquals("round $n", w, ui { m.project.find(id)!!.text!!.text }); ui { com.riyadm.vidkiln.ui.Typing.put(m, androidx.compose.ui.text.input.TextFieldValue("")) }; rest(120) } }
+    @Test fun everyPanelOpensOnItsSide() { hold(com.riyadm.vidkiln.ui.Turn.WIDE); var n = 0; val skip = setOf("reframe", "extract", "vocals", "reverse", "freeze", "group")
+        for (id in listOf("v", "t", "s", "d", "e", "a")) { val it = p.find(id)!!; ui { m.selection = setOf(id); m.player.seek(it.start + SEC) }; rest(150); for (t in itemTools) if (t.show(it, p.isMain(id)) && t.act == null && t.id !in skip) { ui { m.tool = t.id }; rest(120); assertEquals("panel ${t.id} on ${it.kind}", t.id, ui { m.tool }); n++ }; ui { m.tool = null }; rest(120) }
+        for (t in addTools) if (t.act == null) { ui { m.selection = emptySet(); m.tool = t.id }; rest(150); assertEquals(t.id, ui { m.tool }); n++ }; ui { m.tool = null }; rest(300); tidy("after $n panels", *always, "Video preview", "Timeline,") }
+
     // ---- ways in and out ----
     private fun find(t: String): android.view.accessibility.AccessibilityNodeInfo? { fun go(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? { if (n == null) return null; if (n.text?.contains(t) == true || n.contentDescription?.contains(t) == true) return n; for (i in 0 until n.childCount) go(n.getChild(i))?.let { return it }; return null }; return go(ins.uiAutomation.rootInActiveWindow) }
     private fun shown(t: String, ms: Long = 6000): Boolean { val end = SystemClock.uptimeMillis() + ms; do { if (find(t) != null) return true; rest(120) } while (SystemClock.uptimeMillis() < end); return false }
     private fun back() { ui { act.onBackPressedDispatcher.onBackPressed() }; rest(900) }
+    /** One press only: a second one at home would close the app. */
+    private fun goHome() { if (!shown("Settings", 300)) back(); assertTrue("home, not ${seen()}", shown("Settings", 15000)) }
     private fun exports() { ui { act.startActivity(Intent(act, MainActivity::class.java).putExtra("exports", true)) }; rest(1200) }
 
     /** Both ways in read files in the background first. Clearing the request too early used to cancel that reading, and nothing opened. */
@@ -127,14 +157,17 @@ class UiTest {
         ui { act.startActivity(Intent(Intent.ACTION_VIEW).setClass(act, MainActivity::class.java).setDataAndType(uri(f), "application/x-vidkiln").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }; until("the project file opened", 20000) { m.project.id != p.id && m.project.name == p.name }; val a = ui { m.project.id }
         ui { act.startActivity(Intent(Intent.ACTION_SEND).setClass(act, MainActivity::class.java).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri(pic)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }; until("the shared picture is in a project of its own", 20000) { m.project.id != a && m.project.main.size == 1 }; val b = ui { m.project.id }; rest(900); f.delete(); app.store.delete(a); app.store.delete(b)
     }
-    @Test fun aClosedProjectIsNotReachedFromTheExports() { repeat(3) { if (!shown("Settings", 2500)) back() }; assertTrue("home", shown("Settings")); exports(); assertFalse("on the exports page: ${find("Settings")?.let { n -> "${n.packageName} ${n.text} ${n.contentDescription}" }}", shown("Settings", 300)); back(); assertTrue("back leads home, not into a project that no longer saves", shown("Settings")) }
+    @Test fun aClosedProjectIsNotReachedFromTheExports() { goHome(); exports(); assertFalse("on the exports page: ${find("Settings")?.let { n -> "${n.packageName} ${n.text} ${n.contentDescription}" }}", shown("Settings", 300)); back(); assertTrue("back leads home, not into a project that no longer saves", shown("Settings")) }
+    /** With more than six projects home has a search field. On Android 8 it used to take the focus, so the keyboard came up and the page scrolled away. */
+    @Test fun goingHomeLeavesTheKeyboardClosed() { val more = List(7) { n -> p.copy(id = uid(), name = "Filler $n") }; try { more.forEach { assertTrue(app.store.save(it)) }; ui { m.addText() }; until("text field is ready") { m.item != null }; ui { com.riyadm.vidkiln.ui.Typing.wake++ }; rest(900); ins.sendStringSync("hi"); ui { m.done(); m.tool = null; m.selection = emptySet() }; rest(700); goHome(); rest(1500); assertTrue("the top of the page, not ${seen()}", shown("New project", 500))
+        assertFalse("keyboard", ui { androidx.core.view.ViewCompat.getRootWindowInsets(act.window.decorView)!!.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) }) } finally { more.forEach { app.store.delete(it.id) } } }
     /** A second press while the project was still being saved used to leave twice, and the late one pulled people back home from the page they had opened. */
     @Test fun backPressedTwiceLeavesOnce() { ui { repeat(6) { act.onBackPressedDispatcher.onBackPressed() } }; assertTrue("home", shown("Settings")); assertFalse("the app stays open", ui { act.isFinishing }); exports(); repeat(8) { assertFalse("pulled back home", shown("Settings", 100)); rest(150) } }
     /** Scrolls the page down until [t] shows. What is off screen is not in the tree. */
     private fun reach(t: String) { fun long(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? { if (n == null || n.isScrollable) return n; for (i in 0 until n.childCount) long(n.getChild(i))?.let { return it }; return null }
-        repeat(20) { if (shown(t, if (it == 0) 1500 else 250)) return; long(ins.uiAutomation.rootInActiveWindow)?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); rest(350) }; fail("$t is not on the page") }
+        repeat(20) { if (shown(t, if (it == 0) 1500 else 250)) return; long(ins.uiAutomation.rootInActiveWindow)?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); rest(350) }; fail("$t is not on the page, only ${seen()}") }
     private fun tap(t: String) { reach(t); var n = find(t); while (n != null && !n.isClickable) n = n.parent; assertNotNull("$t can be tapped", n); n!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); rest(700) }
-    @Test fun theAboutPageShowsTheVersionAndTheLicenses() { repeat(3) { if (!shown("Settings", 2500)) back() }; tap("Settings"); tap("About and updates")
+    @Test fun theAboutPageShowsTheVersionAndTheLicenses() { goHome(); tap("Settings"); tap("About and updates")
         for (t in listOf("Version ${BuildConfig.VERSION_NAME}", "Check for updates", "Check automatically", "VidKiln on GitHub")) reach(t); assertTrue("on unless switched off", app.prefs.updates); try { tap("Check automatically"); assertFalse(app.prefs.updates) } finally { app.prefs.updates = true }
         tap("Full license texts"); assertTrue(shown("third-party notices")); back(); assertTrue("back on the about page", shown("About VidKiln")); back(); assertTrue("back in the settings", shown("Appearance")) }
     @Test fun theExportsLeadBackIntoAnOpenGroup() { ui { m.openGroup("g") }; rest(700); exports(); assertFalse(shown("Inside group", 300)); back(); assertTrue("still inside the group", shown("Inside group")); ui { m.closeGroup() } }
