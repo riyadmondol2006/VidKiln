@@ -1,0 +1,5 @@
+<full-backup-content>
+    <!-- Projects can be private. They move to a new phone over a cable, never through a cloud backup. -->
+    <include domain="file" path="projects" requireFlags="deviceToDeviceTransfer" />
+    <include domain="sharedpref" path="." />
+</full-backup-content>

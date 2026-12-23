@@ -1,0 +1,7 @@
+-keep class com.riyadm.vidkiln.engine.Native { *; }
+-keepclasseswithmembers class com.riyadm.vidkiln.engine.ai.Whisper { native <methods>; void onProgress(int); }
+-keep class org.tensorflow.lite.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
+-dontwarn org.tensorflow.lite.**
+-dontwarn com.google.ai.edge.litert.**
+-dontwarn com.google.auto.value.**

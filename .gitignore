@@ -1,0 +1,13 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.idea/
+app/.cxx/
+dist/
+out/
+notes.md
+previous.json

@@ -1,0 +1,102 @@
+name: Build and release
+
+# Every push to main is tested, signed and published as a GitHub release with the next version number.
+# Pull requests are only built and tested. How it works and what it needs: docs/RELEASING.md
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time and never cancelled half-way, so two pushes cannot take the same version number.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  build:
+    name: Test, build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write # the version tag and the release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the next version number comes from the tags
+          persist-credentials: false
+
+      - name: Check the signing secrets
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: .github/scripts/signing-key.sh
+
+      - name: Choose the version
+        id: version
+        run: .github/scripts/next-version.sh
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6 # also checks gradle-wrapper.jar
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-37.2 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Build for a pull request
+        if: github.event_name == 'pull_request'
+        run: ./gradlew :app:assembleDebug -Pabis=arm64-v8a --stacktrace
+
+      # The passwords exist only in this step, and the configuration cache is off so that none of them is cached.
+      - name: Build the signed APKs
+        if: steps.key.outputs.ready == 'true' && steps.version.outputs.released == 'false'
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease -PsplitApks=true -PpatchVersion=${{ steps.version.outputs.patch }} --no-configuration-cache --stacktrace
+
+      - name: Check the APKs and write the release files
+        if: steps.key.outputs.ready == 'true' && steps.version.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: .github/scripts/release-files.sh
+
+      - name: Publish the release
+        if: steps.key.outputs.ready == 'true' && steps.version.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.name }}
+        run: |
+          # A draft first: the app never sees a release whose files are still uploading.
+          gh release create "$TAG" out/*.apk out/SHA256SUMS.txt out/update.json --draft --target "$GITHUB_SHA" --title "VidKiln ${TAG#v}" --notes-file notes.md
+          gh release edit "$TAG" --draft=false --latest
+          echo "Published [VidKiln ${TAG#v}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

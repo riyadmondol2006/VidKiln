@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">VidKiln</string>
+    <string name="share_label">Edit in VidKiln</string>
+    <string name="open_label">Open project</string>
+    <string name="export_channel">Exports</string>
+    <string name="update_channel">App updates</string>
+    <string name="updated_title">VidKiln %1$s is installed</string>
+    <string name="updated_text">Tap to open it.</string>
+</resources>

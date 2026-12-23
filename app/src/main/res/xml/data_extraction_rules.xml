@@ -1,0 +1,5 @@
+<data-extraction-rules>
+    <!-- Projects can be private. They move to a new phone directly, never through a cloud backup. -->
+    <cloud-backup><include domain="sharedpref" path="." /></cloud-backup>
+    <device-transfer><include domain="file" path="." /><include domain="sharedpref" path="." /></device-transfer>
+</data-extraction-rules>

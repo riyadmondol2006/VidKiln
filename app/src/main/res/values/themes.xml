@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.VidKiln" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.VidKiln.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_mark_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.VidKiln</item>
+    </style>
+    <color name="window">#F6F4F1</color>
+</resources>
