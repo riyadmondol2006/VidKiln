@@ -170,7 +170,7 @@ class Typed(val lay: TypeLayout, val q: FloatArray) {
     DisposableEffect(id) { onDispose { Typing.close(m, id) } }
     LaunchedEffect(id) { m.player.pause(); if (m.time < it.start || m.time >= it.end) m.player.seek(it.start); delay(120); runCatching { focus.requestFocus() }; board?.show() }
     LaunchedEffect(Typing.wake) { if (Typing.wake > 0) { runCatching { focus.requestFocus() }; board?.show() } }
-    LaunchedEffect(it.text?.text) { Typing.sync(it) }
+    LaunchedEffect(it.text?.text) { m.project.find(it.id)?.let(Typing::sync) }  // the item of this drawing can be a letter behind fast typing, and going back to it would leave the cursor there
     LaunchedEffect(m.project, playing) { if (playing) m.player.setProject(m.project) else Typing.show(m) }
     LaunchedEffect(t != null) { val o = Typing.from; if (o != null && t != null) { Typing.from = null; if (Typing.value.text.isNotEmpty()) t.matrix(1f, 1f)?.let { x -> val inv = Matrix(); if (x.invert(inv)) { val f = floatArrayOf(o.x, o.y); inv.mapPoints(f); Typing.select(t.lay.at(f[0], f[1])) } } } }
     val b = t?.bounds(w, h) ?: Rect(0f, 0f, w, h); val left = b.left.coerceIn(0f, w); val top = b.top.coerceIn(0f, h); val dp = with(den) { max(1f, b.right.coerceIn(0f, w) - left).toDp() to max(1f, b.bottom.coerceIn(0f, h) - top).toDp() }
