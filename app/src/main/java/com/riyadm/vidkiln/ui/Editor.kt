@@ -141,9 +141,11 @@ private val STRIP = 50.dp
         Several(m, md); TurnButton(m, md); More(m, onFull, big, onBig, false, md) } }
 /** Time, playback and Export over the tools. */
 @Composable private fun PlayBar(m: EditorModel, onExport: () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) { val room = maxWidth - 170.dp * (LocalDensity.current.fontScale - 1); Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) { Clock(m, Modifier.weight(1f), total = room >= 300.dp); PlayKeys(m, 44.dp, cuts = room >= 380.dp); Spacer(Modifier.width(6.dp)); ExportBtn(m, onExport) } }
-/** The tools as tiles without a heading: the timeline shows what they belong to. */
+/** The tools as tiles without a heading: the timeline shows what they belong to. The way to all the others takes the last place that is in sight, so nobody has to scroll to find out that there is more. */
 @Composable private fun ToolTiles(m: EditorModel) { val it = m.item; val l = tools(m); Column(Modifier.fillMaxSize()) { if (it?.src?.uri?.let { u -> u in m.missing } == true) Lost(m, it)
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(70.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) { items(l.size) { i -> ToolBtn(l[i].icon, l[i].label, width = 70.dp) { run(m, l[i]) } }; if (!m.multi) item { ToolBtn(Icons.Rounded.Apps, "All tools", width = 70.dp) { m.tool = "all" } } } } }
+    BoxWithConstraints(Modifier.weight(1f)) { val seen = ((maxWidth - 4.dp) / TILE).toInt().coerceAtLeast(1) * ((maxHeight - 2.dp) / 60.dp).toInt().coerceAtLeast(1); val at = if (m.multi) -1 else (seen - 1).coerceIn(0, l.size)
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(TILE), Modifier.fillMaxSize(), contentPadding = PaddingValues(2.dp)) { items(if (at < 0) l.size else l.size + 1) { i -> if (i == at) ToolBtn(Icons.Rounded.Apps, "All tools", tint = pal.accent, width = TILE) { m.tool = "all" } else { val t = l[if (at in 0..<i) i - 1 else i]; ToolBtn(t.icon, t.label, width = TILE) { run(m, t) } } } } } } }
+private val TILE = 70.dp
 
 @Composable private fun Transport(m: EditorModel, onFull: () -> Unit, big: Boolean, onBig: () -> Unit, sides: Boolean, onDrag: ((Float) -> Unit)? = null, onDragEnd: () -> Unit = {}) {
     val state = rememberDraggableState { d -> onDrag?.invoke(d) }
