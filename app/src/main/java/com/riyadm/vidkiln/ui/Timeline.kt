@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
@@ -24,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationExceptio
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -69,12 +71,16 @@ private fun volY(v: Float, top: Float, h: Float, d: Float) = top + h / 2 - (v.co
     val layerLanes = p.layers.map { it.lane }.distinct().sortedDescending(); val audioLanes = p.audio.map { it.lane }.distinct().sorted()
     val rows = remember(p, compact, dp1) { var y = ruler + mainH + gap * 2; val r = arrayListOf(Row(ruler + gap, mainH, 0, 0)); layerLanes.forEach { r += Row(y, laneH, it, 1); y += laneH + gap }; audioLanes.forEach { r += Row(y, laneH, it, 2); y += laneH + gap }; r }
     val contentH = rows.last().let { it.top + it.h } + gap * 3
+    // The row of what is selected stays in sight, which matters when a panel leaves little height. The main row never scrolls away.
+    var seen by remember { mutableIntStateOf(0) }; val sel = m.item?.takeIf { i -> !p.isMain(i.id) }; val at = sel?.let { i -> rows.firstOrNull { r -> r.kind == (if (i.kind == Kind.AUDIO) 2 else 1) && r.lane == i.lane } }
+    LaunchedEffect(contentH, seen) { if (seen > 0 && !st.dragging) st.scrollY = st.scrollY.coerceIn(0f, max(0f, contentH - seen)) }  // more height, or fewer rows, never leaves rows hidden above an empty space
+    LaunchedEffect(sel?.id, at?.top, seen) { if (at != null && seen > 0 && !st.dragging) { val first = ruler + mainH + gap * 2; val far = max(0f, at.top - first); st.scrollY = st.scrollY.coerceIn(min(far, max(0f, at.top + at.h + gap - seen)), min(far, max(0f, max(contentH - seen, at.top + at.h + gap - seen)))) } }
     val fills = remember(p.main, p.layers) { (p.main + p.layers).filter { it.kind == Kind.COLOR }.map { it.fill }.distinct() }; LaunchedEffect(fills) { fills.forEach { f -> if (m.previews.fill(f) == null) m.player.still(Project(w = 96, h = 96, main = listOf(Item(kind = Kind.COLOR, fill = f, dur = SEC))), 0, 96)?.let { b -> m.previews.putFill(f, b) } } }
     val cur by rememberUpdatedState(p); val curRows by rememberUpdatedState(rows); val curH by rememberUpdatedState(contentH); val curCuts by rememberUpdatedState(cuts)
     var ghost by remember { mutableStateOf<Pair<String, Offset>?>(null) }; var snapAt by remember { mutableStateOf<Long?>(null) }; var insertAt by remember { mutableStateOf<Int?>(null) }; var grip by remember { mutableStateOf<Grip?>(null) }
     fun tick() { if (m.prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
-    Canvas(modifier.fillMaxSize().then(if (compact) Modifier else Modifier.systemGestureExclusion()).semantics { contentDescription = "Timeline, ${p.main.size} clips, ${p.layers.size} layers, ${p.audio.size} audio"; customActions = listOf(CustomAccessibilityAction("Select clip under playhead") { val t = m.time; p.main.find { t >= it.start && t < it.end }?.let { m.selection = setOf(it.id) }; true }, CustomAccessibilityAction("Forward one second") { m.player.seek(m.time + SEC); true }, CustomAccessibilityAction("Back one second") { m.player.seek(m.time - SEC); true }) }
+    Canvas(modifier.fillMaxSize().clipToBounds().onSizeChanged { seen = it.height }.then(if (compact) Modifier else Modifier.systemGestureExclusion()).semantics { contentDescription = "Timeline, ${p.main.size} clips, ${p.layers.size} layers, ${p.audio.size} audio"; customActions = listOf(CustomAccessibilityAction("Select clip under playhead") { val t = m.time; p.main.find { t >= it.start && t < it.end }?.let { m.selection = setOf(it.id) }; true }, CustomAccessibilityAction("Forward one second") { m.player.seek(m.time + SEC); true }, CustomAccessibilityAction("Back one second") { m.player.seek(m.time - SEC); true }) }
         .pointerInput(Unit) {
             coroutineScope {
                 var fling: Job? = null; var tap: Job? = null; var tapAt = Offset.Zero; var tapOn: Pair<String?, String?>? = null

@@ -28,7 +28,14 @@ VidKiln is a full video editor for Android phones and tablets. Cut clips, stack 
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/04-text.jpg" width="250" alt="Animated text editor with fonts and text styles"> | <img src="docs/screenshots/05-filters.jpg" width="250" alt="Color filters and LUT looks for video"> | <img src="docs/screenshots/06-export.jpg" width="250" alt="Video export settings with resolution, frame rate, quality and codec"> |
 
-<p align="center"><img src="docs/screenshots/07-landscape.jpg" width="780" alt="VidKiln in landscape: video preview and multi-track timeline on the left, video effects on the right"></p>
+### In landscape
+
+The editor adapts to your video. An upright video gets the full height of the screen, a wide one gets a timeline as wide as the screen.
+
+<p align="center">
+  <img src="docs/screenshots/08-landscape-upright.jpg" width="780" alt="VidKiln in landscape with an upright video: full-height preview on the left, editing tools and multi-track timeline on the right"><br><br>
+  <img src="docs/screenshots/07-landscape.jpg" width="780" alt="VidKiln in landscape with a wide video: preview and editing tools on top, full-width multi-track timeline below">
+</p>
 
 ## Download
 
